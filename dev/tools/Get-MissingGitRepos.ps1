@@ -10,6 +10,12 @@ are cloned into <Root>\<name> with 'gh repo clone', which adds an 'upstream'
 remote for forks. Archived repositories are skipped unless -IncludeArchived is
 given. Existing folders are never overwritten.
 
+With -DeleteArchived, local clones of archived repositories are deleted
+instead. A clone is kept when it has uncommitted or untracked files, commits
+not pushed to any remote, or stashes, when it also belongs to a repository that
+is not archived, or when the current location is inside it. Combine it with
+-DryRun to list what would be deleted.
+
 Requires git and an authenticated GitHub CLI (gh auth login).
 
 .EXAMPLE
@@ -17,6 +23,9 @@ Requires git and an authenticated GitHub CLI (gh auth login).
 
 .EXAMPLE
 .\Get-MissingGitRepos.ps1 -Root E:\GitHub -SkipForks -Exclude Repo1,Repo2
+
+.EXAMPLE
+.\Get-MissingGitRepos.ps1 -Root E:\GitHub -DeleteArchived -DryRun
 #>
 param(
     [string]$Root = ".",
@@ -25,10 +34,16 @@ param(
     [string]$Visibility = "all",
     [switch]$SkipForks,
     [switch]$IncludeArchived,
+    [switch]$DeleteArchived,
     [string[]]$Exclude = @(),
     [switch]$UseSsh,
     [switch]$DryRun
 )
+
+if ($IncludeArchived -and $DeleteArchived) {
+    Write-Error "-IncludeArchived and -DeleteArchived cannot be used together."
+    exit 1
+}
 
 foreach ($tool in @("git", "gh")) {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
@@ -49,10 +64,11 @@ function Get-RepoKeyFromUrl {
     return $null
 }
 
+# Maps "owner/name" (lowercase) to the local clone folders that have a remote pointing at it.
 function Get-LocalRepoIndex {
     param([string]$Path)
 
-    $keys = New-Object 'System.Collections.Generic.HashSet[string]'
+    $index = New-Object 'System.Collections.Generic.Dictionary[string,System.Collections.Generic.List[string]]'
     $stack = New-Object System.Collections.Stack
     $stack.Push((Get-Item -LiteralPath (Resolve-Path $Path)))
 
@@ -69,7 +85,13 @@ function Get-LocalRepoIndex {
                     $key = Get-RepoKeyFromUrl -Url $parts[1]
 
                     if ($key) {
-                        [void]$keys.Add($key)
+                        if (-not $index.ContainsKey($key)) {
+                            $index[$key] = New-Object 'System.Collections.Generic.List[string]'
+                        }
+
+                        if (-not $index[$key].Contains($dir.FullName)) {
+                            $index[$key].Add($dir.FullName)
+                        }
                     }
                 }
             }
@@ -82,7 +104,52 @@ function Get-LocalRepoIndex {
             ForEach-Object { $stack.Push($_) }
     }
 
-    return ,$keys
+    return ,$index
+}
+
+function Get-RepoKeys {
+    param($Repo)
+
+    $keys = @(("{0}/{1}" -f $Owner, $Repo.name).ToLowerInvariant())
+
+    if ($Repo.isFork -and $Repo.parent) {
+        $keys += ("{0}/{1}" -f $Repo.parent.owner.login, $Repo.parent.name).ToLowerInvariant()
+    }
+
+    return $keys
+}
+
+function Get-LocalClonePaths {
+    param($Repo)
+
+    $paths = @()
+
+    foreach ($key in (Get-RepoKeys -Repo $Repo)) {
+        if ($localIndex.ContainsKey($key)) {
+            $paths += $localIndex[$key]
+        }
+    }
+
+    return @($paths | Sort-Object -Unique)
+}
+
+# Returns why a clone must not be deleted, or $null when it holds nothing that exists only locally.
+function Get-UnsavedWorkReason {
+    param([string]$Path)
+
+    $status = & git -C $Path status --porcelain 2>$null
+    if ($LASTEXITCODE -ne 0) { return "its Git state could not be read" }
+    if ($status) { return "it has uncommitted or untracked files" }
+
+    $unpushed = & git -C $Path log --branches --not --remotes --format=%h 2>$null
+    if ($LASTEXITCODE -ne 0) { return "its commits could not be compared with the remotes" }
+    if ($unpushed) { return "it has commits that are not pushed to any remote" }
+
+    $stashes = & git -C $Path stash list 2>$null
+    if ($LASTEXITCODE -ne 0) { return "its stashes could not be read" }
+    if ($stashes) { return "it has stashed changes" }
+
+    return $null
 }
 
 $rootPath = (Resolve-Path $Root).Path
@@ -107,9 +174,19 @@ $remoteRepos = @(($json -join "`n") | ConvertFrom-Json | ForEach-Object { $_ })
 
 Write-Host "Found $($remoteRepos.Count) repositories on GitHub. Scanning '$rootPath' for local clones..."
 
-$localKeys = Get-LocalRepoIndex -Path $rootPath
+$localIndex = Get-LocalRepoIndex -Path $rootPath
+
+# Clones that also belong to a repository that is not archived are never deleted.
+$activePaths = @(
+    $remoteRepos |
+        Where-Object { -not $_.isArchived } |
+        ForEach-Object { Get-LocalClonePaths -Repo $_ }
+)
+
+$currentPath = (Get-Location).Path.TrimEnd("\") + "\"
 
 $cloned = 0
+$deleted = 0
 $skipped = 0
 $failed = 0
 $present = 0
@@ -120,6 +197,52 @@ foreach ($repo in ($remoteRepos | Sort-Object name)) {
     if ($Exclude -contains $name) {
         Write-Host "Excluded:      $name"
         $skipped++
+        continue
+    }
+
+    if ($repo.isArchived -and $DeleteArchived) {
+        $clonePaths = Get-LocalClonePaths -Repo $repo
+
+        if (-not $clonePaths) {
+            Write-Host "Archived:      $name (no local clone)"
+            $skipped++
+            continue
+        }
+
+        foreach ($path in $clonePaths) {
+            $reason = $null
+
+            if ($activePaths -contains $path) {
+                $reason = "it is also a clone of a repository that is not archived"
+            } elseif ($currentPath.StartsWith($path.TrimEnd("\") + "\", [System.StringComparison]::OrdinalIgnoreCase)) {
+                $reason = "the current location is inside it"
+            } else {
+                $reason = Get-UnsavedWorkReason -Path $path
+            }
+
+            if ($reason) {
+                Write-Warning "Keeping '$path' (archived $Owner/$name) because $reason."
+                $skipped++
+                continue
+            }
+
+            if ($DryRun) {
+                Write-Host "Would delete:  $name -> $path"
+                $deleted++
+                continue
+            }
+
+            Write-Host "Deleting:      $name -> $path"
+
+            try {
+                Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop
+                $deleted++
+            } catch {
+                Write-Warning "Deleting '$path' failed: $($_.Exception.Message)"
+                $failed++
+            }
+        }
+
         continue
     }
 
@@ -135,14 +258,7 @@ foreach ($repo in ($remoteRepos | Sort-Object name)) {
         continue
     }
 
-    $ownKey = ("{0}/{1}" -f $Owner, $name).ToLowerInvariant()
-    $parentKey = $null
-
-    if ($repo.isFork -and $repo.parent) {
-        $parentKey = ("{0}/{1}" -f $repo.parent.owner.login, $repo.parent.name).ToLowerInvariant()
-    }
-
-    if ($localKeys.Contains($ownKey) -or ($parentKey -and $localKeys.Contains($parentKey))) {
+    if (Get-LocalClonePaths -Repo $repo) {
         $present++
         continue
     }
@@ -177,8 +293,16 @@ foreach ($repo in ($remoteRepos | Sort-Object name)) {
 }
 
 Write-Host ""
-$verb = if ($DryRun) { "To clone" } else { "Cloned" }
-Write-Host "$verb`: $cloned | Already present: $present | Skipped: $skipped | Failed: $failed"
+
+if ($DryRun) {
+    $summary = "To clone: $cloned"
+    if ($DeleteArchived) { $summary += " | To delete: $deleted" }
+} else {
+    $summary = "Cloned: $cloned"
+    if ($DeleteArchived) { $summary += " | Deleted: $deleted" }
+}
+
+Write-Host "$summary | Already present: $present | Skipped: $skipped | Failed: $failed"
 
 if ($failed -gt 0) {
     exit 1
