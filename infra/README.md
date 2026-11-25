@@ -11,7 +11,7 @@ Standalone infrastructure maintenance utilities. No shared runtime service or ma
 
 Each tool is independently installable from its own directory. Consult its requirements, limitations and installation/uninstallation documentation before running anything as root. Neither tool is deployed merely by cloning this repository.
 
-These implementations originate in [playground](https://github.com/Trawis/playground/tree/2e50bd535d22336c77fef0227ab363ab4f400659/proxmox). The original repository is unchanged; ownership transfer is staged until approved. Upstream ProxmoxVED script copies are outside this extraction.
+Third-party Proxmox community scripts are not included. See [docs/PROVENANCE.md](docs/PROVENANCE.md) for licensing status.
 
 ## Validation
 
