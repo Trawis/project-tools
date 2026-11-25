@@ -9,7 +9,7 @@ Small standalone utilities for tasks repeated across existing repositories. No a
 | [verify-zip](tools/verify_zip.py) | Verify a locally built ZIP and its SHA-256 sidecar, detect duplicate/unsafe member names, special file types and corrupt contents. |
 | [Update-GitRepos](tools/Update-GitRepos.ps1) | Fetch every Git repository under a folder and fast-forward it to `develop`, `dev`, `main` or `master`; optionally migrate `master`/`dev` to `main`/`develop` on remotes you own. |
 | [Get-MissingGitRepos](tools/Get-MissingGitRepos.ps1) | Clone the GitHub repositories of an owner that are not yet cloned under a folder; optionally delete local clones of archived repositories. |
-| [cleanup-objbin](tools/cleanup-objbin.ps1) | Delete every `bin` and `obj` folder under the current folder. |
+| [cleanup-objbin](tools/cleanup-objbin.ps1) | Delete every `bin` and `obj` folder under the given folders, or the current folder. |
 
 ```sh
 python tools/verify_zip.py --help
@@ -32,8 +32,10 @@ Get-Help .\tools\Update-GitRepos.ps1 -Detailed
 .\tools\Get-MissingGitRepos.ps1 -Root E:\GitHub -DeleteArchived -DryRun
 .\tools\Update-GitRepos.ps1 -Root E:\GitHub
 .\tools\cleanup-objbin.ps1 -WhatIf
+.\tools\cleanup-objbin.ps1 E:\GitHub\RepoA, E:\GitHub\RepoB
+Get-ChildItem E:\GitHub -Directory | .\tools\cleanup-objbin.ps1 -WhatIf
 ```
 
 Windows PowerShell 5.1 or PowerShell 7 and `git` in `PATH`. `Get-MissingGitRepos.ps1` also needs an authenticated GitHub CLI (`gh auth login`). Both Git scripts default `-Owner` to `trawis`; pass your own account or organization.
 
-`Update-GitRepos.ps1` pushes to remotes owned by `-Owner` when it creates missing `main` or `develop` branches, and deletes `master` and `dev` there only with `-DeleteOldRemoteBranches`. It has no dry-run mode. `Get-MissingGitRepos.ps1 -DeleteArchived` deletes local clones of archived repositories, but keeps any clone with uncommitted or untracked files, unpushed commits or stashes, any clone that also belongs to a repository that is not archived, and the clone you are inside; run it with `-DryRun` first. `cleanup-objbin.ps1` deletes without asking and also removes non-.NET folders named `bin`; run it only from the root of .NET code, and use `-WhatIf` first. There are no automated tests for these scripts.
+`Update-GitRepos.ps1` pushes to remotes owned by `-Owner` when it creates missing `main` or `develop` branches, and deletes `master` and `dev` there only with `-DeleteOldRemoteBranches`. It has no dry-run mode. `Get-MissingGitRepos.ps1 -DeleteArchived` deletes local clones of archived repositories, but keeps any clone with uncommitted or untracked files, unpushed commits or stashes, any clone that also belongs to a repository that is not archived, and the clone you are inside; run it with `-DryRun` first. `cleanup-objbin.ps1` takes folders as arguments or from the pipeline and defaults to the current folder; if any of them is missing, it deletes nothing. It deletes without asking and also removes non-.NET folders named `bin`; point it only at .NET code, and use `-WhatIf` first. There are no automated tests for these scripts.
