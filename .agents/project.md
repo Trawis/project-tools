@@ -1,0 +1,23 @@
+# Tools
+
+Standalone development and infrastructure utilities. Each tool is independently usable, owns its requirements, configuration, version and validation, and is justified by an actual repeated task.
+
+Consolidated from dev-tools and infra-tools. Exact source commits are listed in the root `README.md`; those repositories stay unchanged.
+
+## Repository rules
+
+- No shared runtime, mandatory installation framework or common library between tools.
+- Do not add secrets, live host configuration or production-specific settings.
+- No release, tag, deployment or publishing workflow without separate owner approval.
+- Documentation is English. GitHub Flow: feature branches from `main`, focused pull requests.
+
+## `dev/`
+
+- `tools/verify_zip.py` checks trusted, locally built ZIP archives and their SHA-256 sidecars without extracting them. It is not an untrusted-upload scanner or a safe extraction mechanism.
+- Python 3.11+, standard library only.
+- Validate from `dev/`: `python tools/verify_zip.py --help`, `python -m unittest discover -s tests -v`, `python -m py_compile tools/verify_zip.py tests/test_verify_zip.py`. CI covers Python 3.11 and 3.14 on Linux and Windows.
+- Application-specific release checks stay in their applications, and Repo Seed tooling stays in repo-seed. Consumers are migrated separately.
+
+## `infra/`
+
+See `infra/AGENTS.md` before changing or running anything there.

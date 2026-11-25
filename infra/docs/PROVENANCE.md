@@ -1,0 +1,3 @@
+# Provenance
+
+The two tool directories are imported unchanged from Trawis/playground commit `2e50bd535d22336c77fef0227ab363ab4f400659`. All imported files and executable modes were verified against the source in the extraction commit. A subsequent test-only change makes the gate's isolated unit tests runnable without root; production code and installers remain identical. The source repository has no declared license; this import does not introduce a new license grant. No files from the adjacent ProxmoxVED integration directory are included. Keep the original copies until this staged extraction is approved and any consumers are updated explicitly.
