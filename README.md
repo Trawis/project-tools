@@ -2,36 +2,50 @@
 
 Standalone tools for recurring development, build and infrastructure maintenance tasks. Each tool is independently usable and owns its requirements, configuration, version and validation. There is no shared runtime or installation framework.
 
-| Area | Tool | Purpose | Docs |
-|---|---|---|---|
-| [dev](dev/) | `verify_zip.py` | Verify a locally built ZIP and its SHA-256 sidecar: unsafe or duplicate member names, special file types, corrupt contents | [README](dev/README.md) · [security](dev/SECURITY.md) |
-| [infra](infra/) | `pve-ip-mount-gate` | Gate Proxmox LXC startup on the availability and identity of external IP-backed mounts | [README](infra/proxmox/pve-ip-mount-gate/README.md) |
-| [infra](infra/) | `pve-ip-mount-retry` | Retry missing IP-backed NFS/CIFS mounts using existing systemd-generated mount units | [README](infra/proxmox/pve-ip-mount-retry/README.md) |
+## Tools
 
-The infrastructure tools change privileged Proxmox and systemd state when installed. Read the tool's README and [infra/SECURITY.md](infra/SECURITY.md) before running anything as root. Nothing is installed or deployed by cloning this repository, and CI never runs installers or live service commands.
+| Area | Tool | Purpose | Requirements | Docs |
+|---|---|---|---|---|
+| [dev](dev/) | `verify_zip.py` | Verify a locally built ZIP and its SHA-256 sidecar: unsafe or duplicate member names, special file types, corrupt contents | Python 3.11+, standard library only | [README](dev/README.md) · [security](dev/SECURITY.md) |
+| [infra](infra/) | `pve-ip-mount-gate` | Gate Proxmox VE LXC startup on the availability and identity of external IP-backed mounts | Proxmox VE host, root for installation | [README](infra/proxmox/pve-ip-mount-gate/README.md) |
+| [infra](infra/) | `pve-ip-mount-retry` | Retry missing IP-backed NFS/CIFS mounts using existing systemd-generated mount units | Proxmox VE host, root for installation | [README](infra/proxmox/pve-ip-mount-retry/README.md) |
+| [ci-cd](ci-cd/) | none yet | Reserved for shared build, test and release pipeline helpers | n/a | [README](ci-cd/README.md) |
+
+## When to use them
+
+- **`verify_zip.py`:** use it in a build or release pipeline to check archives you produced yourself before publishing them. It is not a scanner for untrusted uploads.
+- **Proxmox tools:** use them on a Proxmox VE host whose containers bind-mount network shares that may not be available at boot.
+
+## Usage
+
+Each tool's README documents installation, configuration, commands and uninstallation. For example:
+
+```sh
+python dev/tools/verify_zip.py --help
+python dev/tools/verify_zip.py dist/application.zip
+```
+
+The infrastructure tools change privileged Proxmox and systemd state when installed. Read the tool's README and [infra/SECURITY.md](infra/SECURITY.md) before running anything as root, and try them on a disposable host first. Nothing is installed or deployed by cloning this repository.
 
 ## Validation
 
 - `dev/` ([dev.yml](.github/workflows/dev.yml)): CLI help, unit tests and compilation on Python 3.11 and 3.14, Linux and Windows.
-- `infra/` ([infra.yml](.github/workflows/infra.yml)): runs as a non-root user on Ubuntu 24.04 and checks shell syntax, `systemd-analyze verify` and the mocked unit tests for each tool.
+- `infra/` ([infra.yml](.github/workflows/infra.yml)): runs as a non-root user on Ubuntu 24.04; checks shell syntax, `systemd-analyze verify` and the mocked unit tests for each tool.
 
-Both workflows are read-only (`contents: read`) and publish nothing.
+Both workflows are read-only and publish nothing. CI never runs installers or live service commands, and the mocked tests do not prove installation or real network-share recovery.
 
-## Contributing and security
+## Security
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Coding agents start from [AGENTS.md](AGENTS.md) and [.agents/project.md](.agents/project.md); `infra/` has a scoped `AGENTS.md`.
+See [SECURITY.md](SECURITY.md) and each area's `SECURITY.md`. Never include credentials, live mount configuration or private infrastructure details in issues or logs.
 
-Repository guidance is managed by [Repo Seed](https://github.com/Trawis/repo-seed) 6.17.0 (minimal profile). Update it only through its sync command; never hand-edit `.repo-seed-state.json` or managed files.
+## Limitations
 
-## Provenance
+See each tool's README. In particular, neither Proxmox tool defines or changes mount configuration. The gate never runs mount operations, and the retry tool only starts the existing systemd-generated mount units for `/etc/fstab` entries. Neither tool unmounts a share or mounts over an occupied mountpoint.
 
-Each directory was imported unchanged from the source below (Git blobs and file modes verified, including nine executable files in `infra/`). Changes after import: CI paths adapted to this layout. The source repositories and pull requests are unchanged.
+## Contributing
 
-| Directory | Source |
-|---|---|
-| `dev/` | [dev-tools#1](https://github.com/Trawis/dev-tools/pull/1) at `16d56292db66d99b904f12cce4a8bf778508134b` |
-| `infra/` | [infra-tools#1](https://github.com/Trawis/infra-tools/pull/1) at `23eaa9bfbb1b75b010ad33828febfd880776bbf9`, which imported the tools unchanged from `Trawis/playground@2e50bd535d22336c77fef0227ab363ab4f400659` (see [infra/docs/PROVENANCE.md](infra/docs/PROVENANCE.md)) |
+See [CONTRIBUTING.md](CONTRIBUTING.md). Coding agents start from [AGENTS.md](AGENTS.md) and [.agents/project.md](.agents/project.md); `infra/` has a scoped `AGENTS.md`. Agent guidance is managed by [Repo Seed](https://github.com/Trawis/repo-seed) (minimal profile); update it only through its sync command.
 
 ## License
 
-Neither source repository declares a license, and `playground`, where the infrastructure tools originate, has none either. No license is granted here. Licensing requires a separate decision by the owner.
+MIT. See [LICENSE](LICENSE), which covers both `dev/` and `infra/`.
