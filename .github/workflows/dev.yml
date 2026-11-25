@@ -1,0 +1,36 @@
+name: Development tools
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.11', '3.14']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Check CLI help
+        working-directory: dev
+        run: python tools/verify_zip.py --help
+      - name: Run tests
+        working-directory: dev
+        run: python -m unittest discover -s tests -v
+      - name: Compile Python files
+        working-directory: dev
+        run: python -m py_compile tools/verify_zip.py tests/test_verify_zip.py
+      - name: Check whitespace
+        if: github.event_name == 'pull_request'
+        run: git diff --check HEAD^1 HEAD

@@ -1,0 +1,31 @@
+name: Infrastructure tools
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify isolated test environment
+        run: |
+          test "$(id -u)" -ne 0
+          test ! -e /etc/default/pve-ip-mount-gate
+          test ! -e /etc/pve/storage.cfg
+      - name: Test mount gate
+        run: bash infra/proxmox/pve-ip-mount-gate/tests/smoke.sh
+      - name: Test mount retry
+        run: bash infra/proxmox/pve-ip-mount-retry/tests/smoke.sh
+      - name: Check whitespace
+        if: github.event_name == 'pull_request'
+        run: git diff --check HEAD^1 HEAD
