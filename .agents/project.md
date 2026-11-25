@@ -19,3 +19,7 @@ Standalone development and infrastructure utilities. Each tool is independently 
 ## `infra/`
 
 See `infra/AGENTS.md` before changing or running anything there.
+
+## `ci-cd/`
+
+Empty placeholder for shared pipeline helpers. Follow `ci-cd/README.md`. GitHub only loads reusable workflows from the root `.github/workflows/`, never from `ci-cd/`.

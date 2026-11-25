@@ -9,6 +9,7 @@ Standalone tools for recurring development, build and infrastructure maintenance
 | [dev](dev/) | `verify_zip.py` | Verify a locally built ZIP and its SHA-256 sidecar: unsafe or duplicate member names, special file types, corrupt contents | Python 3.11+, standard library only | [README](dev/README.md) · [security](dev/SECURITY.md) |
 | [infra](infra/) | `pve-ip-mount-gate` | Gate Proxmox VE LXC startup on the availability and identity of external IP-backed mounts | Proxmox VE host, root for installation | [README](infra/proxmox/pve-ip-mount-gate/README.md) |
 | [infra](infra/) | `pve-ip-mount-retry` | Retry missing IP-backed NFS/CIFS mounts using existing systemd-generated mount units | Proxmox VE host, root for installation | [README](infra/proxmox/pve-ip-mount-retry/README.md) |
+| [ci-cd](ci-cd/) | none yet | Reserved for shared build, test and release pipeline helpers | n/a | [README](ci-cd/README.md) |
 
 ## When to use them
 
