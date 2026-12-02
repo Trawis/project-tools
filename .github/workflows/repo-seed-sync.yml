@@ -18,8 +18,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: Trawis/repo-seed/.github/workflows/sync.yml@v6.19.1
+    uses: Trawis/repo-seed/.github/workflows/sync.yml@v7.0.1
     # with:
-    #   pack-version: "6.19.1"   # pin the pack instead of using the latest release
+    #   pack-version: "7.0.1"   # pin the pack instead of using the latest release
     # secrets:
     #   token: ${{ secrets.REPO_SEED_TOKEN }}
