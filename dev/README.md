@@ -28,12 +28,12 @@ Use this for trusted build artifacts. It does not extract archives, authenticate
 
 ```powershell
 Get-Help .\tools\Update-GitRepos.ps1 -Detailed
-.\tools\Get-MissingGitRepos.ps1 -Root E:\GitHub -DryRun
-.\tools\Get-MissingGitRepos.ps1 -Root E:\GitHub -DeleteArchived -DryRun
-.\tools\Update-GitRepos.ps1 -Root E:\GitHub
+.\tools\Get-MissingGitRepos.ps1 -Root C:\src -DryRun
+.\tools\Get-MissingGitRepos.ps1 -Root C:\src -DeleteArchived -DryRun
+.\tools\Update-GitRepos.ps1 -Root C:\src
 .\tools\cleanup-objbin.ps1 -WhatIf
-.\tools\cleanup-objbin.ps1 E:\GitHub\RepoA, E:\GitHub\RepoB
-Get-ChildItem E:\GitHub -Directory | .\tools\cleanup-objbin.ps1 -WhatIf
+.\tools\cleanup-objbin.ps1 C:\src\RepoA, C:\src\RepoB
+Get-ChildItem C:\src -Directory | .\tools\cleanup-objbin.ps1 -WhatIf
 ```
 
 Windows PowerShell 5.1 or PowerShell 7 and `git` in `PATH`. `Get-MissingGitRepos.ps1` also needs an authenticated GitHub CLI (`gh auth login`). Both Git scripts default `-Owner` to `trawis`; pass your own account or organization.
