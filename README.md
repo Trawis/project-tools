@@ -7,6 +7,9 @@ Standalone tools for recurring development, build and infrastructure maintenance
 | Area | Tool | Purpose | Requirements | Docs |
 |---|---|---|---|---|
 | [dev](dev/) | `verify_zip.py` | Verify a locally built ZIP and its SHA-256 sidecar: unsafe or duplicate member names, special file types, corrupt contents | Python 3.11+, standard library only | [README](dev/README.md) · [security](dev/SECURITY.md) |
+| [dev](dev/) | `Update-GitRepos.ps1` | Fetch every Git repository under a folder and fast-forward it to its default branch | Windows PowerShell 5.1 or PowerShell 7, `git` | [README](dev/README.md#powershell-tools) |
+| [dev](dev/) | `Get-MissingGitRepos.ps1` | Clone an owner's GitHub repositories missing under a folder; optionally delete clones of archived ones | Windows PowerShell 5.1 or PowerShell 7, `git`, authenticated `gh` | [README](dev/README.md#powershell-tools) |
+| [dev](dev/) | `cleanup-objbin.ps1` | Delete `bin` and `obj` folders under the given folders | Windows PowerShell 5.1 or PowerShell 7 | [README](dev/README.md#powershell-tools) |
 | [infra](infra/) | `pve-ip-mount-gate` | Gate Proxmox VE LXC startup on the availability and identity of external IP-backed mounts | Proxmox VE host, root for installation | [README](infra/proxmox/pve-ip-mount-gate/README.md) |
 | [infra](infra/) | `pve-ip-mount-retry` | Retry missing IP-backed NFS/CIFS mounts using existing systemd-generated mount units | Proxmox VE host, root for installation | [README](infra/proxmox/pve-ip-mount-retry/README.md) |
 | [ci-cd](ci-cd/) | none yet | Reserved for shared build, test and release pipeline helpers | n/a | [README](ci-cd/README.md) |
@@ -14,6 +17,7 @@ Standalone tools for recurring development, build and infrastructure maintenance
 ## When to use them
 
 - **`verify_zip.py`:** use it in a build or release pipeline to check archives you produced yourself before publishing them. It is not a scanner for untrusted uploads.
+- **PowerShell tools:** use them on a development machine to keep a folder of local clones current or clean .NET build output. Some of them push to remotes or delete local folders; read their notes and use `-DryRun` or `-WhatIf` first.
 - **Proxmox tools:** use them on a Proxmox VE host whose containers bind-mount network shares that may not be available at boot.
 
 ## Usage
