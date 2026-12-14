@@ -124,6 +124,22 @@ re-run: it only overwrites its own script/unit files, doesn't touch
 `/etc/fstab`, doesn't disturb an already-mounted filesystem, and doesn't
 restart a running container.
 
+## Uninstall
+
+There is no uninstall script. As root:
+
+```bash
+systemctl disable --now pve-ip-mount-retry.timer
+rm -f /usr/local/sbin/pve-ip-mount-retry \
+    /etc/systemd/system/pve-ip-mount-retry.service \
+    /etc/systemd/system/pve-ip-mount-retry.timer
+systemctl daemon-reload
+```
+
+This leaves `/etc/fstab`, current mounts and containers as they are. If
+`pve-ip-mount-gate` is installed, the installer enabled its timer too;
+uninstall it separately if it is no longer wanted.
+
 ## Normal operation
 
 ```bash

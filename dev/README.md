@@ -28,6 +28,7 @@ Use this for trusted build artifacts. It does not extract archives, authenticate
 
 ```powershell
 Get-Help .\tools\Update-GitRepos.ps1 -Detailed
+.\tools\Update-GitRepos.ps1 -Root C:\src -WhatIf
 .\tools\Get-MissingGitRepos.ps1 -Root C:\src -DryRun
 .\tools\Get-MissingGitRepos.ps1 -Root C:\src -DeleteArchived -DryRun
 .\tools\Update-GitRepos.ps1 -Root C:\src
@@ -38,4 +39,6 @@ Get-ChildItem C:\src -Directory | .\tools\cleanup-objbin.ps1 -WhatIf
 
 Windows PowerShell 5.1 or PowerShell 7 and `git` in `PATH`. `Get-MissingGitRepos.ps1` also needs an authenticated GitHub CLI (`gh auth login`). Both Git scripts default `-Owner` to `trawis`; pass your own account or organization.
 
-`Update-GitRepos.ps1` pushes to remotes owned by `-Owner` when it creates missing `main` or `develop` branches, and deletes `master` and `dev` there only with `-DeleteOldRemoteBranches`. It has no dry-run mode. `Get-MissingGitRepos.ps1 -DeleteArchived` deletes local clones of archived repositories, but keeps any clone with uncommitted or untracked files, unpushed commits or stashes, any clone that also belongs to a repository that is not archived, and the clone you are inside; run it with `-DryRun` first. `cleanup-objbin.ps1` takes folders as arguments or from the pipeline and defaults to the current folder; if any of them is missing, it deletes nothing. It deletes without asking and also removes non-.NET folders named `bin`; point it only at .NET code, and use `-WhatIf` first. There are no automated tests for these scripts.
+`Update-GitRepos.ps1` pushes to remotes owned by `-Owner` when it creates missing `main` or `develop` branches, and deletes `master` and `dev` there only with `-DeleteOldRemoteBranches`. Use `-WhatIf` first: it still fetches, but pushes, deletes, checks out and pulls nothing. `-Confirm` asks before each change. `Get-MissingGitRepos.ps1 -DeleteArchived` deletes local clones of archived repositories, but keeps any clone with uncommitted or untracked files, unpushed commits or stashes, any clone that also belongs to a repository that is not archived, and the clone you are inside; run it with `-DryRun` first. `cleanup-objbin.ps1` takes folders as arguments or from the pipeline and defaults to the current folder; if any of them is missing, it deletes nothing. It refuses the root of a drive, deletes without asking and also removes non-.NET folders named `bin`; point it only at .NET code, and use `-WhatIf` first. All three scripts stop without changes when `-Root` or a given folder does not exist.
+
+`powershell -File tests/Test-PowerShellTools.ps1` checks that the preview modes change nothing, that missing or unsafe targets are rejected, and that `Update-GitRepos.ps1` and `cleanup-objbin.ps1` still make their documented changes. It uses temporary local repositories and a fake `gh`, never GitHub. CI runs it on Windows.

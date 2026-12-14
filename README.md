@@ -20,6 +20,18 @@ Standalone tools for recurring development, build and infrastructure maintenance
 - **PowerShell tools:** use them on a development machine to keep a folder of local clones current or clean .NET build output. Some of them push to remotes or delete local folders; read their notes and use `-DryRun` or `-WhatIf` first.
 - **Proxmox tools:** use them on a Proxmox VE host whose containers bind-mount network shares that may not be available at boot.
 
+## State-changing tools
+
+| Tool | Changes | Privileges | Preview | Undo |
+|---|---|---|---|---|
+| `Update-GitRepos.ps1` | Fetches, checks out and fast-forwards local clones under `-Root`; pushes `main`/`develop` to remotes owned by `-Owner`; deletes `master`/`dev` there only with `-DeleteOldRemoteBranches` | Push access to your own remotes | `-WhatIf`, `-Confirm` | Delete created branches; push a deleted `master`/`dev` back from any clone that still has it |
+| `Get-MissingGitRepos.ps1` | Clones missing repositories into `-Root`; deletes local clones of archived repositories only with `-DeleteArchived`, keeping any with local-only work | Authenticated `gh` | `-DryRun` | Re-clone from GitHub; deleted clones held nothing that was not on a remote |
+| `cleanup-objbin.ps1` | Deletes `bin` and `obj` folders under the given folders; refuses drive roots | Write access to those folders | `-WhatIf` | Rebuild the projects |
+| `pve-ip-mount-gate` | Installs a systemd service and timer, tags matching CTs and clears their `onboot` | root on a Proxmox VE host | `--status` (changes no CT or mount; only refreshes its own mount list) | `uninstall.sh` (`--restore-onboot` restores autostart), see its [README](infra/proxmox/pve-ip-mount-gate/README.md#uninstall) |
+| `pve-ip-mount-retry` | Installs a systemd service and timer that start existing fstab mount units for missing IP-backed mounts | root on a Proxmox VE host | none | Manual steps in its [README](infra/proxmox/pve-ip-mount-retry/README.md#uninstall) |
+
+`verify_zip.py` only reads files. CI never installs, deploys or touches live infrastructure: the Proxmox tools are tested with mocks, and the PowerShell tools against temporary local repositories.
+
 ## Usage
 
 Each tool's README documents installation, configuration, commands and uninstallation. For example:

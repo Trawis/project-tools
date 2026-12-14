@@ -12,12 +12,19 @@ that remote: it creates main from master and develop from dev (or from main) whe
 they are missing. This pushes to the remote. With -DeleteOldRemoteBranches it then
 deletes master and dev on that remote once main and develop exist.
 
-.EXAMPLE
-.\Update-GitRepos.ps1 -Root E:\GitHub
+Use -WhatIf to preview: remotes are still fetched, but nothing is pushed,
+deleted, checked out or pulled. -Confirm asks before each of those changes.
 
 .EXAMPLE
-.\Update-GitRepos.ps1 -Root E:\GitHub -Owner someone -DeleteOldRemoteBranches
+.\Update-GitRepos.ps1 -Root C:\src -WhatIf
+
+.EXAMPLE
+.\Update-GitRepos.ps1 -Root C:\src
+
+.EXAMPLE
+.\Update-GitRepos.ps1 -Root C:\src -Owner someone -DeleteOldRemoteBranches
 #>
+[CmdletBinding(SupportsShouldProcess)]
 param(
     [string]$Root = ".",
     [string]$Owner = "trawis",
@@ -28,6 +35,13 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Write-Error "Git is not installed or not available in PATH."
     exit 1
 }
+
+if (-not (Test-Path -LiteralPath $Root -PathType Container)) {
+    Write-Error "Folder not found: '$Root'. Nothing was changed."
+    exit 1
+}
+
+$script:Caller = $PSCmdlet
 
 function Invoke-Git {
     param(
@@ -307,6 +321,11 @@ function Push-SourceRefAsRemoteBranch {
     )
 
     $refSpec = "${SourceRef}:refs/heads/$TargetBranch"
+
+    if (-not $script:Caller.ShouldProcess("$Remote in '$Repo'", "Push '$SourceRef' as '$TargetBranch'")) {
+        return $false
+    }
+
     $push = Invoke-Git -Repo $Repo -GitArgs @("push", $Remote, $refSpec)
 
     if (-not $push.Success) {
@@ -329,6 +348,10 @@ function Remove-RemoteBranch {
         [string]$Remote,
         [string]$Branch
     )
+
+    if (-not $script:Caller.ShouldProcess("$Remote in '$Repo'", "Delete remote branch '$Branch'")) {
+        return $false
+    }
 
     $result = Invoke-Git -Repo $Repo -GitArgs @("push", $Remote, "--delete", $Branch)
 
@@ -453,6 +476,10 @@ function CheckoutAndPull {
     $remoteName = $parts[0]
     $remoteBranchName = $parts[1]
 
+    if (-not $script:Caller.ShouldProcess($Repo, "Check out '$LocalBranch' and fast-forward it to '$RemoteBranch'")) {
+        return $false
+    }
+
     if (Test-LocalBranch -Repo $Repo -Branch $LocalBranch) {
         $checkout = Invoke-Git -Repo $Repo -GitArgs @("checkout", $LocalBranch)
 
@@ -519,6 +546,8 @@ foreach ($repo in $repos) {
 
     if ($ok) {
         Write-Host "Done: $repo"
+    } elseif ($WhatIfPreference) {
+        continue
     } else {
         Write-Warning "Repository skipped after checkout/pull failure."
     }
