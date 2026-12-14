@@ -19,13 +19,13 @@ is not archived, or when the current location is inside it. Combine it with
 Requires git and an authenticated GitHub CLI (gh auth login).
 
 .EXAMPLE
-.\Get-MissingGitRepos.ps1 -Root E:\GitHub -DryRun
+.\Get-MissingGitRepos.ps1 -Root C:\src -DryRun
 
 .EXAMPLE
-.\Get-MissingGitRepos.ps1 -Root E:\GitHub -SkipForks -Exclude Repo1,Repo2
+.\Get-MissingGitRepos.ps1 -Root C:\src -SkipForks -Exclude Repo1,Repo2
 
 .EXAMPLE
-.\Get-MissingGitRepos.ps1 -Root E:\GitHub -DeleteArchived -DryRun
+.\Get-MissingGitRepos.ps1 -Root C:\src -DeleteArchived -DryRun
 #>
 param(
     [string]$Root = ".",
@@ -42,6 +42,11 @@ param(
 
 if ($IncludeArchived -and $DeleteArchived) {
     Write-Error "-IncludeArchived and -DeleteArchived cannot be used together."
+    exit 1
+}
+
+if (-not (Test-Path -LiteralPath $Root -PathType Container)) {
+    Write-Error "Folder not found: '$Root'. Nothing was changed."
     exit 1
 }
 

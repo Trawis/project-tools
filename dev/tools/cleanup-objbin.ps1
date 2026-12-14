@@ -8,16 +8,17 @@ asking. -Path defaults to the current folder and also accepts folders from the
 pipeline. Run it on .NET code only: any other folder named bin is deleted too.
 Use -WhatIf to list what would be removed.
 
-If any -Path does not exist or is not a folder, nothing is deleted.
+If any -Path does not exist, is not a folder, or is the root of a drive,
+nothing is deleted.
 
 .EXAMPLE
 .\cleanup-objbin.ps1 -WhatIf
 
 .EXAMPLE
-.\cleanup-objbin.ps1 E:\GitHub\RepoA, E:\GitHub\RepoB
+.\cleanup-objbin.ps1 C:\src\RepoA, C:\src\RepoB
 
 .EXAMPLE
-Get-ChildItem E:\GitHub -Directory | .\cleanup-objbin.ps1 -WhatIf
+Get-ChildItem C:\src -Directory | .\cleanup-objbin.ps1 -WhatIf
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
@@ -45,7 +46,14 @@ end {
             exit 1
         }
 
-        $resolved += (Resolve-Path -LiteralPath $item).Path
+        $full = (Resolve-Path -LiteralPath $item).Path
+
+        if ($full.TrimEnd("\", "/") -eq ([System.IO.Path]::GetPathRoot($full)).TrimEnd("\", "/")) {
+            Write-Error "Refusing to clean the root of a drive: '$full'. Nothing was deleted."
+            exit 1
+        }
+
+        $resolved += $full
     }
 
     foreach ($root in ($resolved | Sort-Object -Unique)) {

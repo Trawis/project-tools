@@ -28,6 +28,10 @@ jobs:
       - name: Run tests
         working-directory: dev
         run: python -m unittest discover -s tests -v
+      - name: Test PowerShell tools
+        if: runner.os == 'Windows' && matrix.python == '3.14'
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File dev/tests/Test-PowerShellTools.ps1
       - name: Compile Python files
         working-directory: dev
         run: python -m py_compile tools/verify_zip.py tests/test_verify_zip.py
