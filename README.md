@@ -2,6 +2,9 @@
 
 Standalone tools for recurring development, build and infrastructure maintenance tasks. Each tool is independently usable and owns its requirements, configuration, version and validation. There is no shared runtime or installation framework.
 
+See the [ecosystem architecture and compatibility contract](https://github.com/Trawis/repo-seed/blob/main/docs/project/architecture.md)
+for the boundaries between Repo Seed, Project Seeds, Project Plugins, and Project Tools.
+
 ## Tools
 
 | Area | Tool | Purpose | Requirements | Docs |
