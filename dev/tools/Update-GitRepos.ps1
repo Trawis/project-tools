@@ -7,10 +7,13 @@ Finds each repository under -Root, fetches all remotes with --prune, checks out
 the first remote branch found from develop, dev, main, master, and pulls it with
 --ff-only. Local-only branches are ignored.
 
-For repositories with a push remote owned by -Owner, it also migrates branches on
-that remote: it creates main from master and develop from dev (or from main) when
-they are missing. This pushes to the remote. With -DeleteOldRemoteBranches it then
-deletes master and dev on that remote once main and develop exist.
+By default it never pushes. With -MigrateBranches, for repositories with a push
+remote owned by -Owner, it also migrates branches on that remote: it creates main
+from master and develop from dev (or from main) when they are missing. This
+pushes to the remote and suits GitFlow repositories only; do not use it for
+GitHub Flow repositories, which have no develop branch. With
+-DeleteOldRemoteBranches it then deletes master and dev on that remote once main
+and develop exist.
 
 Use -WhatIf to preview: remotes are still fetched, but nothing is pushed,
 deleted, checked out or pulled. -Confirm asks before each of those changes.
@@ -22,14 +25,23 @@ deleted, checked out or pulled. -Confirm asks before each of those changes.
 .\Update-GitRepos.ps1 -Root C:\src
 
 .EXAMPLE
-.\Update-GitRepos.ps1 -Root C:\src -Owner someone -DeleteOldRemoteBranches
+.\Update-GitRepos.ps1 -Root C:\src -Owner someone -MigrateBranches -WhatIf
+
+.EXAMPLE
+.\Update-GitRepos.ps1 -Root C:\src -Owner someone -MigrateBranches -DeleteOldRemoteBranches
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [string]$Root = ".",
     [string]$Owner = "trawis",
+    [switch]$MigrateBranches,
     [switch]$DeleteOldRemoteBranches
 )
+
+if ($DeleteOldRemoteBranches -and -not $MigrateBranches) {
+    Write-Error "-DeleteOldRemoteBranches requires -MigrateBranches. Nothing was changed."
+    exit 1
+}
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Write-Error "Git is not installed or not available in PATH."
@@ -528,7 +540,9 @@ foreach ($repo in $repos) {
         continue
     }
 
-    Migrate-OwnedBranchesRemoteFirst -Repo $repo -Owner $Owner
+    if ($MigrateBranches) {
+        Migrate-OwnedBranchesRemoteFirst -Repo $repo -Owner $Owner
+    }
 
     $branchInfo = Find-CheckoutTarget -Repo $repo -BranchNames $targetBranches
 

@@ -78,7 +78,7 @@ try {
     Invoke-QuietGit clone $remote $clone
     Invoke-QuietGit -C $clone checkout -b feature
 
-    $code = Invoke-Tool "Update-GitRepos.ps1" "-Root $(ConvertTo-Literal $root) -Owner someone -DeleteOldRemoteBranches -WhatIf"
+    $code = Invoke-Tool "Update-GitRepos.ps1" "-Root $(ConvertTo-Literal $root) -Owner someone -MigrateBranches -DeleteOldRemoteBranches -WhatIf"
     $remoteBranches = Get-GitOutput -C $remote for-each-ref '--format=%(refname:short)' refs/heads
     Assert-True ($code -eq 0 -and $remoteBranches -eq "master") "Update-GitRepos -WhatIf pushes and deletes nothing"
     Assert-True ((Get-GitOutput -C $clone branch --show-current) -eq "feature") "Update-GitRepos -WhatIf leaves the checkout alone"
@@ -86,10 +86,19 @@ try {
     $code = Invoke-Tool "Update-GitRepos.ps1" "-Root $(ConvertTo-Literal (Join-Path $work "missing"))"
     Assert-True ($code -ne 0) "Update-GitRepos rejects a missing root"
 
+    $code = Invoke-Tool "Update-GitRepos.ps1" "-Root $(ConvertTo-Literal $root) -Owner someone -DeleteOldRemoteBranches"
+    $remoteBranches = Get-GitOutput -C $remote for-each-ref '--format=%(refname:short)' refs/heads
+    Assert-True ($code -ne 0 -and $remoteBranches -eq "master" -and (Get-GitOutput -C $clone branch --show-current) -eq "feature") "Update-GitRepos rejects -DeleteOldRemoteBranches without -MigrateBranches and changes nothing"
+
     $code = Invoke-Tool "Update-GitRepos.ps1" "-Root $(ConvertTo-Literal $root) -Owner someone"
+    $remoteBranches = Get-GitOutput -C $remote for-each-ref '--format=%(refname:short)' refs/heads
+    Assert-True ($code -eq 0 -and $remoteBranches -eq "master") "Update-GitRepos pushes nothing without -MigrateBranches"
+    Assert-True ((Get-GitOutput -C $clone branch --show-current) -eq "master") "Update-GitRepos checks out the existing remote branch"
+
+    $code = Invoke-Tool "Update-GitRepos.ps1" "-Root $(ConvertTo-Literal $root) -Owner someone -MigrateBranches"
     $remoteBranches = @((Get-GitOutput -C $remote for-each-ref '--format=%(refname:short)' refs/heads) -split "`n" | Sort-Object)
-    Assert-True ($code -eq 0 -and ($remoteBranches -join ",") -eq "develop,main,master") "Update-GitRepos creates main and develop and keeps master without -DeleteOldRemoteBranches"
-    Assert-True ((Get-GitOutput -C $clone branch --show-current) -eq "develop") "Update-GitRepos checks out develop"
+    Assert-True ($code -eq 0 -and ($remoteBranches -join ",") -eq "develop,main,master") "Update-GitRepos -MigrateBranches creates main and develop and keeps master without -DeleteOldRemoteBranches"
+    Assert-True ((Get-GitOutput -C $clone branch --show-current) -eq "develop") "Update-GitRepos checks out develop after migration"
 
     # Get-MissingGitRepos.ps1
     $code = Invoke-Tool "Get-MissingGitRepos.ps1" "-Root $(ConvertTo-Literal (Join-Path $work "missing")) -DryRun"

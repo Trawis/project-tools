@@ -27,7 +27,7 @@ for the boundaries between Repo Seed, Project Seeds, Project Plugins, and Projec
 
 | Tool | Changes | Privileges | Preview | Undo |
 |---|---|---|---|---|
-| `Update-GitRepos.ps1` | Fetches, checks out and fast-forwards local clones under `-Root`; pushes `main`/`develop` to remotes owned by `-Owner`; deletes `master`/`dev` there only with `-DeleteOldRemoteBranches` | Push access to your own remotes | `-WhatIf`, `-Confirm` | Delete created branches; push a deleted `master`/`dev` back from any clone that still has it |
+| `Update-GitRepos.ps1` | Fetches, checks out and fast-forwards local clones under `-Root`; only with `-MigrateBranches` pushes missing `main`/`develop` to remotes owned by `-Owner` (GitFlow only) and, with `-DeleteOldRemoteBranches` as well, deletes `master`/`dev` there | Push access to your own remotes | `-WhatIf`, `-Confirm` | Delete created branches; push a deleted `master`/`dev` back from any clone that still has it |
 | `Get-MissingGitRepos.ps1` | Clones missing repositories into `-Root`; deletes local clones of archived repositories only with `-DeleteArchived`, keeping any with local-only work | Authenticated `gh` | `-DryRun` | Re-clone from GitHub; deleted clones held nothing that was not on a remote |
 | `cleanup-objbin.ps1` | Deletes `bin` and `obj` folders under the given folders; refuses drive roots | Write access to those folders | `-WhatIf` | Rebuild the projects |
 | `pve-ip-mount-gate` | Installs a systemd service and timer, tags matching CTs and clears their `onboot` | root on a Proxmox VE host | `--status` (changes no CT or mount; only refreshes its own mount list) | `uninstall.sh` (`--restore-onboot` restores autostart), see its [README](infra/proxmox/pve-ip-mount-gate/README.md#uninstall) |
