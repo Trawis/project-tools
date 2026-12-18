@@ -13,7 +13,7 @@ Standalone development and infrastructure utilities. Each tool is independently 
 
 - `tools/verify_zip.py` checks trusted, locally built ZIP archives and their SHA-256 sidecars without extracting them. It is not an untrusted-upload scanner or a safe extraction mechanism.
 - Python 3.11+, standard library only.
-- `tools/Update-GitRepos.ps1`, `tools/Get-MissingGitRepos.ps1` and `tools/cleanup-objbin.ps1` are standalone PowerShell scripts for local repository maintenance. They have comment-based help and no automated tests or CI.
+- `tools/Update-GitRepos.ps1`, `tools/Get-MissingGitRepos.ps1` and `tools/cleanup-objbin.ps1` are standalone PowerShell scripts for local repository maintenance. They have comment-based help; `tests/Test-PowerShellTools.ps1` tests them on Windows in CI.
 - Validate from `dev/`: `python tools/verify_zip.py --help`, `python -m unittest discover -s tests -v`, `python -m py_compile tools/verify_zip.py tests/test_verify_zip.py`. CI covers Python 3.11 and 3.14 on Linux and Windows.
 - Application-specific release checks stay in their applications, and Repo Seed tooling stays in repo-seed. Adopting a tool in an application is a separate change to that application.
 
