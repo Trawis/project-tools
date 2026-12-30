@@ -23,4 +23,8 @@ See `infra/AGENTS.md` before changing or running anything there.
 
 ## `ci-cd/`
 
-Empty placeholder for shared pipeline helpers. Follow `ci-cd/README.md`. GitHub only loads reusable workflows from the root `.github/workflows/`, never from `ci-cd/`.
+- `app-release/` holds the scripts of the reusable workflow `.github/workflows/app-release.yml`, which the apps call at a pinned commit. A change there reaches every app: keep the contract in `ci-cd/app-release/README.md`.
+- `disposable-mariadb.sh` starts a throwaway database for tests.
+- Validate: `python -m unittest discover -s ci-cd/tests -v` and ShellCheck. Follow `ci-cd/README.md`.
+
+GitHub only loads reusable workflows from the root `.github/workflows/`, never from `ci-cd/`.
