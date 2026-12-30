@@ -15,11 +15,13 @@ for the boundaries between Repo Seed, Project Plugins, and Project Tools.
 | [dev](dev/) | `cleanup-objbin.ps1` | Delete `bin` and `obj` folders under the given folders | Windows PowerShell 5.1 or PowerShell 7 | [README](dev/README.md#powershell-tools) |
 | [infra](infra/) | `pve-ip-mount-gate` | Gate Proxmox VE LXC startup on the availability and identity of external IP-backed mounts | Proxmox VE host, root for installation | [README](infra/proxmox/pve-ip-mount-gate/README.md) |
 | [infra](infra/) | `pve-ip-mount-retry` | Retry missing IP-backed NFS/CIFS mounts using existing systemd-generated mount units | Proxmox VE host, root for installation | [README](infra/proxmox/pve-ip-mount-retry/README.md) |
-| [ci-cd](ci-cd/) | none yet | Reserved for shared build, test and release pipeline helpers | n/a | [README](ci-cd/README.md) |
+| [ci-cd](ci-cd/) | `app-release` | Check, build, test and publish an app that is installed from a ZIP, as a reusable workflow | GitHub Actions | [README](ci-cd/app-release/README.md) |
+| [ci-cd](ci-cd/) | `disposable-mariadb.sh` | Start a throwaway MariaDB server for tests | MariaDB programs | [README](ci-cd/README.md) |
 
 ## When to use them
 
 - **`verify_zip.py`:** use it in a build or release pipeline to check archives you produced yourself before publishing them. It is not a scanner for untrusted uploads.
+- **`app-release`:** use it in an app that is installed from a ZIP on PHP hosting. It publishes only when the app asks for it.
 - **PowerShell tools:** use them on a development machine to keep a folder of local clones current or clean .NET build output. Some of them push to remotes or delete local folders; read their notes and use `-DryRun` or `-WhatIf` first.
 - **Proxmox tools:** use them on a Proxmox VE host whose containers bind-mount network shares that may not be available at boot.
 
@@ -32,6 +34,8 @@ for the boundaries between Repo Seed, Project Plugins, and Project Tools.
 | `cleanup-objbin.ps1` | Deletes `bin` and `obj` folders under the given folders; refuses drive roots | Write access to those folders | `-WhatIf` | Rebuild the projects |
 | `pve-ip-mount-gate` | Installs a systemd service and timer, tags matching CTs and clears their `onboot` | root on a Proxmox VE host | `--status` (changes no CT or mount; only refreshes its own mount list) | `uninstall.sh` (`--restore-onboot` restores autostart), see its [README](infra/proxmox/pve-ip-mount-gate/README.md#uninstall) |
 | `pve-ip-mount-retry` | Installs a systemd service and timer that start existing fstab mount units for missing IP-backed mounts | root on a Proxmox VE host | none | Manual steps in its [README](infra/proxmox/pve-ip-mount-retry/README.md#uninstall) |
+
+| `app-release` | Publishes a GitHub Release of the calling app and its version tag; never changes an existing one | `contents: write` in the calling repository | Run it with `publish: false` | Delete the release and the tag |
 
 `verify_zip.py` only reads files. CI never installs, deploys or touches live infrastructure: the Proxmox tools are tested with mocks, and the PowerShell tools against temporary local repositories.
 
@@ -51,7 +55,9 @@ The infrastructure tools change privileged Proxmox and systemd state when instal
 - `dev/` ([dev.yml](.github/workflows/dev.yml)): CLI help, unit tests and compilation on Python 3.11 and 3.14, Linux and Windows.
 - `infra/` ([infra.yml](.github/workflows/infra.yml)): runs as a non-root user on Ubuntu 24.04; checks shell syntax, `systemd-analyze verify` and the mocked unit tests for each tool.
 
-Both workflows are read-only and publish nothing. CI never runs installers or live service commands, and the mocked tests do not prove installation or real network-share recovery.
+- `ci-cd/` ([ci-cd.yml](.github/workflows/ci-cd.yml)): ShellCheck, unit tests with a stand-in for the GitHub CLI, and a start of the disposable database.
+
+These workflows are read-only and publish nothing. Only [app-release.yml](.github/workflows/app-release.yml) can publish, and only in the repository of the app that calls it. CI never runs installers or live service commands, and the mocked tests do not prove installation or real network-share recovery.
 
 ## Security
 

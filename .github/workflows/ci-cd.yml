@@ -1,0 +1,27 @@
+name: CI/CD tools
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the scripts
+        run: shellcheck ci-cd/*.sh ci-cd/app-release/*.sh
+      - name: Run tests
+        run: python3 -m unittest discover -s ci-cd/tests -v
+      - name: Start and stop a disposable MariaDB server
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -q -y --no-install-recommends mariadb-server-core mariadb-client-core
+          eval "$(bash ci-cd/disposable-mariadb.sh "$RUNNER_TEMP/db" 3307 app_test app_upgrade)"
+          MYSQL_PWD="$DB_PASSWORD" mariadb --no-defaults -h127.0.0.1 -P"$DB_PORT" -u"$DB_USERNAME" -e 'CREATE TABLE app_upgrade.t (id INT)'
+          kill "$(cat "$RUNNER_TEMP/db/mysqld.pid")"
