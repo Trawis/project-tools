@@ -25,8 +25,8 @@ jobs:
       contents: write
     uses: Trawis/project-tools/.github/workflows/app-release.yml@<full commit SHA>
     with:
-      name: mojdoktor
-      title: MojDoktor
+      name: my-app
+      title: My App
       publish: ${{ github.event_name == 'push' || inputs.publish }}
 ```
 
