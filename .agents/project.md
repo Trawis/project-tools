@@ -6,6 +6,7 @@ Standalone development and infrastructure utilities. Each tool is independently 
 
 - No shared runtime, mandatory installation framework or common library between tools.
 - Do not add secrets, live host configuration or production-specific settings.
+- This repository is public. Files, commits, issues and pull requests never name or describe private repositories that use it. Examples use made-up names.
 - No release, tag, deployment or publishing workflow without separate owner approval.
 - Documentation is English. GitHub Flow: feature branches from `main`, focused pull requests.
 
